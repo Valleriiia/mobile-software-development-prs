@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.energymonitor.domain.LoadLevel
 import app.energymonitor.domain.MeterCardData
+import app.energymonitor.domain.asDateTimeLabel
 import app.energymonitor.domain.fmt
 import app.energymonitor.ui.theme.LoadNormal
 import app.energymonitor.ui.theme.LoadOverload
@@ -36,7 +39,9 @@ import app.energymonitor.ui.theme.LoadWarning
 fun MeterCard(
     data: MeterCardData,
     selected: Boolean,
+    checked: Boolean,
     onClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val levelColor = when (data.level) {
@@ -54,8 +59,11 @@ fun MeterCard(
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                // Прапорець позначає точку для підсумку; сам клік по картці лише вибирає її на мапі.
+                Checkbox(checked = checked, onCheckedChange = onCheckedChange)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(data.meter.name, style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -98,6 +106,17 @@ fun MeterCard(
                     text = "За добу: ${(data.dailyEnergyKwh ?: 0.0).fmt(1)} кВт·год, ≈ ${(data.dailyCostUah ?: 0.0).fmt(0)} грн",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (selected && data.voltage != null && data.current != null && data.powerFactor != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "U = ${data.voltage.fmt(1)} В · I = ${data.current.fmt(1)} А · " +
+                        "cos(fi) = ${data.powerFactor.fmt(2)}" +
+                        (data.updatedAtMillis?.let { " · оновлено ${it.asDateTimeLabel()}" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 

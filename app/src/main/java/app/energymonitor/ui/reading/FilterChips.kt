@@ -66,3 +66,29 @@ fun <T> ChipRow(
         }
     }
 }
+
+/**
+ * Рядок чіпів для множинного вибору: натискання вмикає або вимикає варіант.
+ * Порожня множина вибраних означає "без обмеження" за цим критерієм.
+ */
+@Composable
+fun <T> MultiChipRow(
+    options: List<T>,
+    selected: Set<T>,
+    label: (T) -> String,
+    onToggle: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { option ->
+            SelectableChip(
+                text = label(option),
+                selected = option in selected,
+                onClick = { onToggle(option) }
+            )
+        }
+    }
+}

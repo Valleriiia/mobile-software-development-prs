@@ -24,12 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.energymonitor.domain.FleetSummary
-import app.energymonitor.domain.LoadLevel
 import app.energymonitor.domain.fmt
 import app.energymonitor.ui.nav.ScreenHeader
-import app.energymonitor.ui.reading.ChipRow
 import app.energymonitor.ui.reading.StatCard
-import app.energymonitor.viewmodel.MeterSort
 import app.energymonitor.viewmodel.MetersUiState
 import app.energymonitor.viewmodel.MetersViewModel
 
@@ -52,8 +49,6 @@ fun MetersScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
-    val sort by viewModel.sort.collectAsState()
-    val levelFilter by viewModel.levelFilter.collectAsState()
     val listState = rememberLazyListState()
 
     // Вибрана точка з'явилася (клік по маркеру): прокручуємо до її картки, якщо її не видно.
@@ -82,8 +77,6 @@ fun MetersScreen(
             val list = @Composable { listModifier: Modifier ->
                 MetersList(
                     state = state,
-                    sort = sort,
-                    levelFilter = levelFilter,
                     listState = listState,
                     viewModel = viewModel,
                     modifier = listModifier
@@ -115,14 +108,10 @@ private suspend fun LazyListState.scrollToCardIfHidden(targetIndex: Int) {
 @Composable
 private fun MetersList(
     state: MetersUiState,
-    sort: MeterSort,
-    levelFilter: LoadLevel?,
     listState: LazyListState,
     viewModel: MetersViewModel,
     modifier: Modifier = Modifier
 ) {
-    val levelOptions: List<LoadLevel?> = listOf<LoadLevel?>(null) + LoadLevel.values().toList()
-
     LazyColumn(
         state = listState,
         modifier = modifier,
@@ -148,26 +137,18 @@ private fun MetersList(
         }
 
         item(key = "filters") {
+            // Фільтри й підсумок позначених точок в одному елементі списку:
+            // кількість службових елементів (LIST_HEADER_ITEMS) від цього не змінюється.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipRow(
-                    options = levelOptions,
-                    selected = levelFilter,
-                    label = { it?.title ?: "Усі рівні" },
-                    onSelect = viewModel::setLevelFilter
-                )
-                ChipRow(
-                    options = MeterSort.values().toList(),
-                    selected = sort,
-                    label = { it.title },
-                    onSelect = viewModel::setSort
-                )
+                MeterFiltersPanel(state = state, viewModel = viewModel)
+                state.checkedSummary?.let { CheckedSummaryCard(it, onClear = viewModel::clearChecked) }
             }
         }
 
         if (state.cards.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    text = if (state.isLoading) "" else "Точок обліку за вибраними умовами немає.",
+                    text = if (state.isLoading) "" else "За вибраними умовами точок обліку немає.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -180,7 +161,9 @@ private fun MetersList(
                 MeterCard(
                     data = card,
                     selected = selected,
-                    onClick = { viewModel.select(if (selected) null else card.meter.id) }
+                    checked = card.meter.id in state.checkedIds,
+                    onClick = { viewModel.select(if (selected) null else card.meter.id) },
+                    onCheckedChange = { viewModel.toggleChecked(card.meter.id) }
                 )
             }
         }

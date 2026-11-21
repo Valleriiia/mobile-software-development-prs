@@ -38,7 +38,12 @@ data class MeterCardData(
     val loadPercent: Double?,
     val level: LoadLevel?,
     val dailyEnergyKwh: Double?,
-    val dailyCostUah: Double?
+    val dailyCostUah: Double?,
+    // Додаткові параметри останнього показника: показуються у вибраній картці
+    val voltage: Double? = null,
+    val current: Double? = null,
+    val powerFactor: Double? = null,
+    val updatedAtMillis: Long? = null
 )
 
 data class FleetSummary(
@@ -88,7 +93,11 @@ object MeterAnalytics {
                 loadPercent = if (meter.contractPowerKw > 0) power / meter.contractPowerKw * 100.0 else null,
                 level = EnergyCalculator.loadLevel(power, meter.contractPowerKw),
                 dailyEnergyKwh = power * HOURS_PER_DAY,
-                dailyCostUah = dailyCostUah(power, tariffs)
+                dailyCostUah = dailyCostUah(power, tariffs),
+                voltage = latest.voltage,
+                current = latest.current,
+                powerFactor = latest.powerFactor,
+                updatedAtMillis = latest.timestampMillis
             )
         }
     }
