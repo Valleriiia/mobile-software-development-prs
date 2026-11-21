@@ -5,7 +5,8 @@ enum class MeterSortKey(val title: String, val defaultDescending: Boolean) {
     POWER("Потужність", true),
     COST("Вартість", true),
     NAME("Назва", false),
-    TYPE("Тип", false)
+    TYPE("Тип", false),
+    DISTANCE("Відстань", false)
 }
 
 /** Чи є в точки показники: "без даних" означає, що датчик ще нічого не передав. */
@@ -101,6 +102,7 @@ object MeterFilter {
             MeterSortKey.LOAD -> numeric(query.descending) { it.loadPercent }
             MeterSortKey.POWER -> numeric(query.descending) { it.powerKw }
             MeterSortKey.COST -> numeric(query.descending) { it.dailyCostUah }
+            MeterSortKey.DISTANCE -> numeric(query.descending) { it.distanceMeters }
             MeterSortKey.NAME -> if (query.descending) byName.reversed() else byName
             MeterSortKey.TYPE -> {
                 val byType = compareBy<MeterCardData> { it.meter.type.ordinal }

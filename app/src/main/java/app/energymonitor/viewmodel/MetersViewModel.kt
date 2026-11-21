@@ -8,7 +8,10 @@ import app.energymonitor.data.MetersSnapshot
 import app.energymonitor.data.ReadingsRepository
 import app.energymonitor.data.error.AppError
 import app.energymonitor.data.error.ErrorHandler
+import app.energymonitor.data.location.LocationTracker
 import app.energymonitor.domain.FleetSummary
+import app.energymonitor.domain.GeoPoint
+import app.energymonitor.domain.LocationState
 import app.energymonitor.domain.LoadLevel
 import app.energymonitor.domain.MeterAnalytics
 import app.energymonitor.domain.MeterCardData
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,8 +51,12 @@ data class MetersUiState(
     val powerBoundKw: Double = 1.0,
     /** Позначені прапорцями точки та їхній підсумок. */
     val checkedIds: Set<String> = emptySet(),
-    val checkedSummary: FleetSummary? = null
-)
+    val checkedSummary: FleetSummary? = null,
+    val location: LocationState = LocationState.PermissionDenied
+) {
+    /** Позиція користувача, якщо вона вже визначена. */
+    val userPoint: GeoPoint? get() = (location as? LocationState.Fix)?.point
+}
 
 /**
  * Збирає екран із двох незалежних джерел: довідник точок обліку з REST API
@@ -61,6 +69,7 @@ data class MetersUiState(
 class MetersViewModel(
     private val metersRepository: MetersRepository,
     private val readingsRepository: ReadingsRepository,
+    private val locationTracker: LocationTracker,
     private val messenger: AppMessenger
 ) : ViewModel() {
 
@@ -77,15 +86,37 @@ class MetersViewModel(
     private val _isLoading = MutableStateFlow(false)
     private val _message = MutableStateFlow<String?>(null)
 
+    /** Чи надано дозвіл на геолокацію; значення приходить із системного діалогу на екрані. */
+    private val _permissionGranted = MutableStateFlow(false)
+
+    /**
+     * Позиція користувача. WhileSubscribed: GPS вмикається, коли екран відкрито,
+     * і вимикається через 5 с після виходу з нього.
+     */
+    val locationState: StateFlow<LocationState> = locationTracker.track(_permissionGranted)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocationState.PermissionDenied)
+
+    private val userPoint: Flow<GeoPoint?> = locationState
+        .map { (it as? LocationState.Fix)?.point }
+        .distinctUntilChanged()
+
+    private class Flags(
+        val loading: Boolean,
+        val message: String?,
+        val selectedId: String?,
+        val location: LocationState
+    )
+
     /** Службові прапорці екрана зібрано в один потік, щоб не перевищити ліміт combine. */
-    private val status = combine(_isLoading, _message, _selectedId) { loading, message, selected ->
-        Triple(loading, message, selected)
+    private val status = combine(_isLoading, _message, _selectedId, locationState) { loading, message, selected, location ->
+        Flags(loading, message, selected, location)
     }
 
+    /** Картки з відстанню до користувача: перераховуються і при нових даних, і при новій позиції. */
     private val allCards: Flow<List<MeterCardData>> =
-        combine(snapshot, readingsRepository.observeAll()) { snap, readings ->
+        combine(snapshot, readingsRepository.observeAll(), userPoint) { snap, readings, user ->
             if (snap == null) emptyList()
-            else MeterAnalytics.buildCards(snap.meters, readings, snap.tariffs)
+            else MeterAnalytics.withDistances(MeterAnalytics.buildCards(snap.meters, readings, snap.tariffs), user)
         }
 
     /**
@@ -104,7 +135,9 @@ class MetersViewModel(
 
     val state: StateFlow<MetersUiState> =
         combine(filtered, _query, _searchInput, _checkedIds, status) { (all, visible), query, input, checked, flags ->
-            val (loading, message, selected) = flags
+            val loading = flags.loading
+            val message = flags.message
+            val selected = flags.selectedId
             val checkedCards = all.filter { it.meter.id in checked }
             MetersUiState(
                 cards = visible,
@@ -121,12 +154,17 @@ class MetersViewModel(
                 buildings = all.map { it.meter.building }.distinct().sorted(),
                 powerBoundKw = ceil(all.maxOfOrNull { it.powerKw ?: 0.0 } ?: 1.0).coerceAtLeast(1.0),
                 checkedIds = checkedCards.map { it.meter.id }.toSet(),
-                checkedSummary = if (checkedCards.isEmpty()) null else MeterAnalytics.summarize(checkedCards)
+                checkedSummary = if (checkedCards.isEmpty()) null else MeterAnalytics.summarize(checkedCards),
+                location = flags.location
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MetersUiState())
 
     init {
         load(force = false)
+    }
+
+    fun onPermissionResult(granted: Boolean) {
+        _permissionGranted.value = granted
     }
 
     fun setSearch(text: String) {
@@ -158,6 +196,8 @@ class MetersViewModel(
         _searchInput.value = ""
         _query.update { it.withoutFilters() }
     }
+
+    fun sortByDistance() = _query.update { it.copy(sortKey = MeterSortKey.DISTANCE, descending = false) }
 
     fun toggleChecked(id: String) {
         _checkedIds.update { it.toggle(id) }
@@ -204,9 +244,10 @@ private const val SEARCH_DEBOUNCE_MILLIS = 300L
 class MetersViewModelFactory(
     private val metersRepository: MetersRepository,
     private val readingsRepository: ReadingsRepository,
+    private val locationTracker: LocationTracker,
     private val messenger: AppMessenger
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        MetersViewModel(metersRepository, readingsRepository, messenger) as T
+        MetersViewModel(metersRepository, readingsRepository, locationTracker, messenger) as T
 }

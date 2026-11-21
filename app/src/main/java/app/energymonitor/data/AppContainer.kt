@@ -11,6 +11,8 @@ import app.energymonitor.data.error.CompositeErrorLogger
 import app.energymonitor.data.error.ErrorLogger
 import app.energymonitor.data.error.FileErrorLogger
 import app.energymonitor.data.live.SimulatedMeterSensors
+import app.energymonitor.data.location.FusedLocationProvider
+import app.energymonitor.data.location.LocationTracker
 import app.energymonitor.data.error.LogcatErrorLogger
 import app.energymonitor.data.network.AndroidNetworkMonitor
 import app.energymonitor.data.network.ApiExecutor
@@ -66,6 +68,9 @@ class AppContainer private constructor(context: Context) {
     )
 
     val metersRepository = MetersRepository(api, apiExecutor)
+
+    // Відстеження позиції користувача через Fused Location Provider.
+    val locationTracker = LocationTracker(FusedLocationProvider(context))
 
     val authRepository = AuthRepository(authApi, apiExecutor, sessionManager)
 

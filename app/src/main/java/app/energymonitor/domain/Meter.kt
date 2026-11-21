@@ -43,7 +43,8 @@ data class MeterCardData(
     val voltage: Double? = null,
     val current: Double? = null,
     val powerFactor: Double? = null,
-    val updatedAtMillis: Long? = null
+    val updatedAtMillis: Long? = null,
+    val distanceMeters: Double? = null
 )
 
 data class FleetSummary(
@@ -101,6 +102,14 @@ object MeterAnalytics {
             )
         }
     }
+
+    fun withDistances(cards: List<MeterCardData>, user: GeoPoint?): List<MeterCardData> =
+        cards.map { card ->
+            val position = card.meter.position
+            card.copy(
+                distanceMeters = if (user != null && position != null) GeoMath.distanceMeters(user, position) else null
+            )
+        }
 
     fun summarize(cards: List<MeterCardData>): FleetSummary {
         if (cards.isEmpty()) return FleetSummary.EMPTY

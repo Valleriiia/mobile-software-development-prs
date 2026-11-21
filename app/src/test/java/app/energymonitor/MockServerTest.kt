@@ -143,7 +143,7 @@ class MockServerTest {
     fun `без токена захищені маршрути дають 401, вхід і реєстрація публічні`() {
         assertEquals(401, get("/readings", token = null).code)
         assertEquals(401, get("/meters", token = null).code)
-        assertEquals(401, get("/readings", token = "сміття.без.підпису").code)
+        assertEquals(401, get("/readings", token = "garbage.without.signature").code)
 
         val login = send("POST", "/auth/login", """{"login":"admin","password":"admin123"}""", token = null)
         assertEquals(200, login.code)

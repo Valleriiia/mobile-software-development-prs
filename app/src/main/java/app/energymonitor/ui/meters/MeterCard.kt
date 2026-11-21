@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.energymonitor.domain.GeoMath
 import app.energymonitor.domain.LoadLevel
 import app.energymonitor.domain.MeterCardData
 import app.energymonitor.domain.asDateTimeLabel
@@ -67,7 +68,8 @@ fun MeterCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(data.meter.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "${data.meter.type.title} · ${data.meter.building}, поверх ${data.meter.floor}",
+                        text = "${data.meter.type.title} · ${data.meter.building}, поверх ${data.meter.floor}" +
+                            (data.distanceMeters?.let { " · ${GeoMath.formatDistance(it)} від вас" } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

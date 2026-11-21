@@ -1,5 +1,9 @@
 package app.energymonitor.ui.meters
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,9 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.energymonitor.domain.FleetSummary
 import app.energymonitor.domain.fmt
 import app.energymonitor.ui.nav.ScreenHeader
@@ -51,6 +60,26 @@ fun MetersScreen(
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
 
+    // Запит дозволу на геолокацію: системний діалог повертає результат у ViewModel,
+    // а та вмикає або вимикає відстеження позиції.
+    val context = LocalContext.current
+    val permissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants -> viewModel.onPermissionResult(grants.values.any { it }) }
+    var alreadyAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val granted = permissions.any {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (granted) {
+            viewModel.onPermissionResult(true)
+        } else if (!alreadyAsked) {
+            alreadyAsked = true
+            permissionLauncher.launch(permissions)
+        }
+    }
+
     // Вибрана точка з'явилася (клік по маркеру): прокручуємо до її картки, якщо її не видно.
     LaunchedEffect(state.selectedId) {
         val index = state.cards.indexOfFirst { it.meter.id == state.selectedId }
@@ -71,6 +100,7 @@ fun MetersScreen(
                     cards = state.cards,
                     selectedId = state.selectedId,
                     onSelect = viewModel::select,
+                    userLocation = state.userPoint,
                     modifier = mapModifier
                 )
             }
@@ -79,6 +109,7 @@ fun MetersScreen(
                     state = state,
                     listState = listState,
                     viewModel = viewModel,
+                    onRequestPermission = { permissionLauncher.launch(permissions) },
                     modifier = listModifier
                 )
             }
@@ -110,6 +141,7 @@ private fun MetersList(
     state: MetersUiState,
     listState: LazyListState,
     viewModel: MetersViewModel,
+    onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -132,6 +164,11 @@ private fun MetersList(
                     )
                     TextButton(onClick = { viewModel.load(force = true) }) { Text("Оновити") }
                 }
+                LocationBanner(
+                    location = state.location,
+                    onRequestPermission = onRequestPermission,
+                    onSortByDistance = viewModel::sortByDistance
+                )
                 FleetSummaryPanel(summary = state.summary)
             }
         }

@@ -4,18 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.energymonitor.domain.GeoBounds
+import app.energymonitor.domain.GeoMath
 import app.energymonitor.domain.GeoPoint
 import app.energymonitor.domain.LoadLevel
 import app.energymonitor.domain.MeterCardData
@@ -40,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
+import kotlinx.coroutines.launch
 
 private const val FOCUS_ZOOM = 17.5f
 private const val OVERVIEW_PADDING_PX = 120
@@ -61,8 +66,10 @@ fun MetersMap(
     cards: List<MeterCardData>,
     selectedId: String?,
     onSelect: (String?) -> Unit,
+    userLocation: GeoPoint?,
     modifier: Modifier = Modifier
 ) {
+    val scope = rememberCoroutineScope()
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(DEFAULT_CENTER, 16f)
     }
@@ -110,6 +117,8 @@ fun MetersMap(
                         onClick = { onSelect(card.meter.id) }
                     )
                 }
+                // Позиція користувача оновлюється реактивно: нова точка зі Flow зсуває маркер
+                userLocation?.let { UserMarker(it) }
             }
             // Деталі вибраної точки: звичайна Compose-картка поверх мапи
             if (selectedCard != null) {
@@ -120,6 +129,22 @@ fun MetersMap(
                         .align(Alignment.BottomStart)
                         .padding(start = 8.dp, end = 56.dp, bottom = 8.dp)
                 )
+            }
+            // Кнопка повертає камеру до користувача, коли позиція вже відома
+            FilledTonalButton(
+                onClick = {
+                    userLocation?.let { point ->
+                        scope.launch {
+                            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(point.toLatLng(), 16f), 600)
+                        }
+                    }
+                },
+                enabled = userLocation != null,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+            ) {
+                Text("Моя позиція", style = MaterialTheme.typography.labelMedium)
             }
         }
         MapLegend(modifier = Modifier.padding(top = 4.dp))
@@ -156,6 +181,21 @@ private fun MeterMarker(card: MeterCardData, selected: Boolean, onClick: () -> U
     )
 }
 
+/** Маркер користувача: фіолетовий, завжди поверх маркерів точок обліку. */
+@Composable
+@GoogleMapComposable
+private fun UserMarker(point: GeoPoint) {
+    val state = rememberMarkerState(key = "user", position = point.toLatLng())
+    // rememberMarkerState запам'ятовує початкову позицію, тому нові координати виставляємо вручну
+    SideEffect { state.position = point.toLatLng() }
+    Marker(
+        state = state,
+        title = "Ви тут",
+        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_VIOLET),
+        zIndex = 2f
+    )
+}
+
 @Composable
 private fun MapLegend(modifier: Modifier = Modifier) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -163,6 +203,7 @@ private fun MapLegend(modifier: Modifier = Modifier) {
         LegendItem("підвищене", LoadWarning)
         LegendItem("перевантаження", LoadOverload)
         LegendItem("вибрано", Color(0xFF1E88E5))
+        LegendItem("ви", Color(0xFF8E24AA))
     }
 }
 
@@ -197,6 +238,9 @@ private fun MapInfoCard(card: MeterCardData, onClose: () -> Unit, modifier: Modi
                         ?: "Показників ще немає",
                     style = MaterialTheme.typography.bodySmall
                 )
+                card.distanceMeters?.let {
+                    Text("Від вас: ${GeoMath.formatDistance(it)}", style = MaterialTheme.typography.bodySmall)
+                }
             }
             TextButton(onClick = onClose) { Text("✕") }
         }

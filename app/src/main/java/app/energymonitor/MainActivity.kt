@@ -146,6 +146,7 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
             factory = MetersViewModelFactory(
                 container.metersRepository,
                 container.readingsRepository,
+                container.locationTracker,
                 container.messenger
             )
         )
