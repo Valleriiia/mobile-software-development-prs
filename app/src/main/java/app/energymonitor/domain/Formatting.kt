@@ -16,3 +16,7 @@ private val recordDateFormat = SimpleDateFormat("dd.MM HH:mm", Locale.US)
 
 /** Мітка часу (мс) -> підпис виду "20.09 14:32". */
 fun Long.asDateTimeLabel(): String = recordDateFormat.format(Date(this))
+
+private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+fun Long.asTimeLabel(): String = timeFormat.format(Date(this))

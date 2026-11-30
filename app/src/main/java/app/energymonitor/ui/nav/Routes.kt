@@ -25,6 +25,9 @@ object Routes {
     // Живий моніторинг: об'єднані потоки датчиків (Flow + Coroutines)
     const val LIVE = "live"
 
+    // Панель сенсорів: показання, пороги, фільтрація й журнал
+    const val SENSORS = "sensors"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 

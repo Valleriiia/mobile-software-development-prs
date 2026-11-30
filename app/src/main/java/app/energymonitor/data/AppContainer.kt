@@ -21,10 +21,18 @@ import app.energymonitor.data.remote.MockBackend
 import app.energymonitor.data.remote.MockServerInterceptor
 import app.energymonitor.data.remote.ReadingsApiService
 import app.energymonitor.data.remote.RetrofitClient
+import app.energymonitor.data.sensors.CompositeSensorSource
+import app.energymonitor.data.sensors.GridSensorSource
+import app.energymonitor.data.sensors.PhoneSensorSource
+import app.energymonitor.data.sensors.SensorMonitor
+import app.energymonitor.data.sensors.SharedPreferencesSensorPreferences
 import app.energymonitor.data.source.RetrofitReadingsRemoteSource
 import app.energymonitor.data.source.RoomReadingsLocalSource
 import app.energymonitor.viewmodel.AppMessenger
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Ручне впровадження залежностей: єдине місце, де збираються база, мережа та
@@ -73,6 +81,15 @@ class AppContainer private constructor(context: Context) {
     val locationTracker = LocationTracker(FusedLocationProvider(context))
 
     val authRepository = AuthRepository(authApi, apiExecutor, sessionManager)
+
+    // Скоуп процесу: потоки сенсорів не повинні залежати від життя окремого екрана.
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val sensorMonitor = SensorMonitor(
+        source = CompositeSensorSource(PhoneSensorSource(context), GridSensorSource(SimulatedMeterSensors())),
+        scope = appScope,
+        preferences = SharedPreferencesSensorPreferences(context)
+    )
 
     companion object {
         @Volatile

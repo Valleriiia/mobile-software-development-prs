@@ -32,6 +32,7 @@ import app.energymonitor.ui.common.AccessDeniedScreen
 import app.energymonitor.ui.dashboard.DashboardScreen
 import app.energymonitor.ui.errorlog.ErrorLogScreen
 import app.energymonitor.ui.live.LiveMonitorScreen
+import app.energymonitor.ui.sensors.SensorPanelScreen
 import app.energymonitor.ui.menu.MainMenuScreen
 import app.energymonitor.ui.meters.MetersScreen
 import app.energymonitor.ui.monitor.MonitorScreen
@@ -47,6 +48,8 @@ import app.energymonitor.viewmodel.LiveMonitorViewModelFactory
 import app.energymonitor.viewmodel.MetersViewModel
 import app.energymonitor.viewmodel.MetersViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModel
+import app.energymonitor.viewmodel.SensorPanelViewModel
+import app.energymonitor.viewmodel.SensorPanelViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModelFactory
 import kotlinx.coroutines.delay
 
@@ -167,6 +170,12 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
         composable(Routes.MONITOR) { MonitorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CALCULATOR) { CalculatorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.SENSORS) {
+            val sensorViewModel: SensorPanelViewModel = viewModel(
+                factory = SensorPanelViewModelFactory(container.sensorMonitor)
+            )
+            SensorPanelScreen(viewModel = sensorViewModel, onBack = { navController.popBackStack() })
+        }
         composable(Routes.LIVE) {
             // ViewModel створюється всередині destination, тож живе лише поки екран у стеку:
             // після виходу її scope скасовується, і датчики зупиняються.
