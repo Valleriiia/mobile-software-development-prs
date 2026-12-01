@@ -1,5 +1,6 @@
 package app.energymonitor
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,6 +32,7 @@ import app.energymonitor.ui.calculator.CalculatorScreen
 import app.energymonitor.ui.common.AccessDeniedScreen
 import app.energymonitor.ui.dashboard.DashboardScreen
 import app.energymonitor.ui.errorlog.ErrorLogScreen
+import app.energymonitor.ui.alerts.AlertsScreen
 import app.energymonitor.ui.live.LiveMonitorScreen
 import app.energymonitor.ui.sensors.SensorPanelScreen
 import app.energymonitor.ui.menu.MainMenuScreen
@@ -48,6 +50,8 @@ import app.energymonitor.viewmodel.LiveMonitorViewModelFactory
 import app.energymonitor.viewmodel.MetersViewModel
 import app.energymonitor.viewmodel.MetersViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModel
+import app.energymonitor.viewmodel.AlertsViewModel
+import app.energymonitor.viewmodel.AlertsViewModelFactory
 import app.energymonitor.viewmodel.SensorPanelViewModel
 import app.energymonitor.viewmodel.SensorPanelViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModelFactory
@@ -60,11 +64,25 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        publishRequestedRoute(intent)
         setContent {
             EnergyMonitorTheme {
                 EnergyMonitorApp()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        publishRequestedRoute(intent)
+    }
+
+    private fun publishRequestedRoute(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_ROUTE)?.let { AppContainer.get(this).pendingRoute.value = it }
+    }
+
+    companion object {
+        const val EXTRA_ROUTE = "route"
     }
 }
 
@@ -157,6 +175,14 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
     val canEdit = Permissions.canEditReadings(session.role)
     val canViewErrorLog = Permissions.canViewErrorLog(session.role)
 
+    val pendingRoute by container.pendingRoute.collectAsState()
+    LaunchedEffect(pendingRoute) {
+        pendingRoute?.let { route ->
+            navController.navigate(route) { launchSingleTop = true }
+            container.pendingRoute.value = null
+        }
+    }
+
     NavHost(navController = navController, startDestination = Routes.MENU) {
         // Головне меню: стартовий екран, "назад" на ньому не потрібна
         composable(Routes.MENU) {
@@ -170,6 +196,16 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
         composable(Routes.MONITOR) { MonitorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CALCULATOR) { CalculatorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.ALERTS) {
+            val alertsViewModel: AlertsViewModel = viewModel(
+                factory = AlertsViewModelFactory(container.alertCenter, container.alertCoordinator)
+            )
+            AlertsScreen(
+                viewModel = alertsViewModel,
+                canUseDevTools = Permissions.canUseDevTools(session.role),
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable(Routes.SENSORS) {
             val sensorViewModel: SensorPanelViewModel = viewModel(
                 factory = SensorPanelViewModelFactory(container.sensorMonitor)

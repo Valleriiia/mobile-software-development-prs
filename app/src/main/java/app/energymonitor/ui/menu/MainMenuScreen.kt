@@ -69,6 +69,7 @@ fun MainMenuScreen(
                 MenuButton("Панель", onClick = { onNavigate(Routes.DASHBOARD) })
                 MenuButton("Моніторинг наживо (Flow)", onClick = { onNavigate(Routes.LIVE) })
                 MenuButton("Панель сенсорів", onClick = { onNavigate(Routes.SENSORS) })
+                MenuButton("Сповіщення", onClick = { onNavigate(Routes.ALERTS) })
                 if (canAddReadings) {
                     MenuButton("Додати показник", onClick = { onNavigate(Routes.ADD_READING) })
                 }

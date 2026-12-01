@@ -5,7 +5,7 @@ import app.energymonitor.domain.SensorType
 import app.energymonitor.domain.SensorUnavailableException
 import app.energymonitor.domain.SensorUpdate
 import app.energymonitor.domain.ThresholdRule
-import app.energymonitor.domain.ThresholdState
+import app.energymonitor.domain.ThresholdTracker
 import app.energymonitor.domain.ThresholdTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,26 +86,16 @@ class SensorMonitor(
     }
 }
 
-/**
- * Перетворює потік показань на потік змін стану порогів. Стан кожного сенсора живе
- * всередині flow-блоку, тобто окремий для кожного підписника.
- */
 fun Flow<SensorUpdate>.thresholdTransitions(
     rules: () -> Map<SensorType, ThresholdRule>
 ): Flow<ThresholdTransition> {
     val upstream = this
     return flow {
-        val states = mutableMapOf<SensorType, ThresholdState>()
+        val tracker = ThresholdTracker()
         upstream.collect { update ->
             if (update !is SensorUpdate.Value) return@collect
-            val sample = update.sample
-            val rule = rules()[sample.type] ?: sample.type.defaultRule
-            val previous = states[sample.type] ?: ThresholdState.NORMAL
-            val next = rule.next(previous, sample.value)
-            states[sample.type] = next
-            if (next != previous) {
-                emit(ThresholdTransition(sample.type, previous, next, sample.value, sample.timestampMillis))
-            }
+            val rule = rules()[update.sample.type] ?: update.sample.type.defaultRule
+            tracker.accept(update.sample, rule)?.let { emit(it) }
         }
     }
 }

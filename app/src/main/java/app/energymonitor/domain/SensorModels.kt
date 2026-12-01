@@ -122,3 +122,16 @@ data class ThresholdTransition(
     val value: Double,
     val timestampMillis: Long
 )
+
+/** Відстежує стан порогів окремо для кожного сенсора й повідомляє лише про його зміни. */
+class ThresholdTracker {
+    private val states = mutableMapOf<SensorType, ThresholdState>()
+
+    fun accept(sample: SensorSample, rule: ThresholdRule): ThresholdTransition? {
+        val previous = states[sample.type] ?: ThresholdState.NORMAL
+        val next = rule.next(previous, sample.value)
+        states[sample.type] = next
+        if (next == previous) return null
+        return ThresholdTransition(sample.type, previous, next, sample.value, sample.timestampMillis)
+    }
+}

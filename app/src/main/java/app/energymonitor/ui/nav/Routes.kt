@@ -28,6 +28,9 @@ object Routes {
     // Панель сенсорів: показання, пороги, фільтрація й журнал
     const val SENSORS = "sensors"
 
+    // Сповіщення про порушення порогів
+    const val ALERTS = "alerts"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 

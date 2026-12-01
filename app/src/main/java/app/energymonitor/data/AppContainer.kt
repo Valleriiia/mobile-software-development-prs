@@ -2,6 +2,10 @@ package app.energymonitor.data
 
 import android.content.Context
 import androidx.room.Room
+import app.energymonitor.data.alerts.AlertCenter
+import app.energymonitor.data.alerts.AlertCoordinator
+import app.energymonitor.data.alerts.AlertNotifier
+import app.energymonitor.data.alerts.AndroidAlertNotifier
 import app.energymonitor.data.auth.AuthApiService
 import app.energymonitor.data.auth.AuthInterceptor
 import app.energymonitor.data.auth.AuthRepository
@@ -33,6 +37,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Ручне впровадження залежностей: єдине місце, де збираються база, мережа та
@@ -90,6 +95,13 @@ class AppContainer private constructor(context: Context) {
         scope = appScope,
         preferences = SharedPreferencesSensorPreferences(context)
     )
+
+    val alertNotifier: AlertNotifier = AndroidAlertNotifier(context)
+    val alertCenter = AlertCenter(appScope, alertNotifier)
+    val alertCoordinator = AlertCoordinator(sensorMonitor, alertCenter, alertNotifier, appScope)
+
+    // Маршрут, який просить відкрити сповіщення; NavHost забирає його й обнуляє.
+    val pendingRoute = MutableStateFlow<String?>(null)
 
     companion object {
         @Volatile
