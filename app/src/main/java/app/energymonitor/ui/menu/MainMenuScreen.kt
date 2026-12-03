@@ -71,6 +71,7 @@ fun MainMenuScreen(
                 MenuButton("Панель сенсорів", onClick = { onNavigate(Routes.SENSORS) })
                 MenuButton("Сповіщення", onClick = { onNavigate(Routes.ALERTS) })
                 MenuButton("Графіки споживання", onClick = { onNavigate(Routes.CHARTS) })
+                MenuButton("Рух і вібрація", onClick = { onNavigate(Routes.MOTION) })
                 if (canAddReadings) {
                     MenuButton("Додати показник", onClick = { onNavigate(Routes.ADD_READING) })
                 }

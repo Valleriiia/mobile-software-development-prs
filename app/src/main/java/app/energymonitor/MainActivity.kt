@@ -34,6 +34,7 @@ import app.energymonitor.ui.dashboard.DashboardScreen
 import app.energymonitor.ui.errorlog.ErrorLogScreen
 import app.energymonitor.ui.alerts.AlertsScreen
 import app.energymonitor.ui.charts.ConsumptionChartScreen
+import app.energymonitor.ui.components.MotionSensorsScreen
 import app.energymonitor.ui.live.LiveMonitorScreen
 import app.energymonitor.ui.sensors.SensorPanelScreen
 import app.energymonitor.ui.menu.MainMenuScreen
@@ -54,6 +55,8 @@ import app.energymonitor.viewmodel.ReadingsViewModel
 import app.energymonitor.viewmodel.AlertsViewModel
 import app.energymonitor.viewmodel.ConsumptionChartViewModel
 import app.energymonitor.viewmodel.ConsumptionChartViewModelFactory
+import app.energymonitor.viewmodel.MotionViewModel
+import app.energymonitor.viewmodel.MotionViewModelFactory
 import app.energymonitor.viewmodel.AlertsViewModelFactory
 import app.energymonitor.viewmodel.SensorPanelViewModel
 import app.energymonitor.viewmodel.SensorPanelViewModelFactory
@@ -199,6 +202,10 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
         composable(Routes.MONITOR) { MonitorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CALCULATOR) { CalculatorScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.DASHBOARD) { DashboardScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.MOTION) {
+            val motionViewModel: MotionViewModel = viewModel(factory = MotionViewModelFactory(container.motionFeed))
+            MotionSensorsScreen(viewModel = motionViewModel, onBack = { navController.popBackStack() })
+        }
         composable(Routes.CHARTS) {
             val chartViewModel: ConsumptionChartViewModel = viewModel(
                 factory = ConsumptionChartViewModelFactory(container.readingsRepository)

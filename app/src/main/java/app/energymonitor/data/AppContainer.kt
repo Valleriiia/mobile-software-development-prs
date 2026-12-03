@@ -27,6 +27,9 @@ import app.energymonitor.data.remote.ReadingsApiService
 import app.energymonitor.data.remote.RetrofitClient
 import app.energymonitor.data.sensors.CompositeSensorSource
 import app.energymonitor.data.sensors.GridSensorSource
+import app.energymonitor.data.sensors.MotionFeed
+import app.energymonitor.data.sensors.PhoneVectorSource
+import app.energymonitor.data.sensors.SimulatedVectorSource
 import app.energymonitor.data.sensors.PhoneSensorSource
 import app.energymonitor.data.sensors.SensorMonitor
 import app.energymonitor.data.sensors.SharedPreferencesSensorPreferences
@@ -95,6 +98,8 @@ class AppContainer private constructor(context: Context) {
         scope = appScope,
         preferences = SharedPreferencesSensorPreferences(context)
     )
+
+    val motionFeed = MotionFeed(PhoneVectorSource(context), SimulatedVectorSource())
 
     val alertNotifier: AlertNotifier = AndroidAlertNotifier(context)
     val alertCenter = AlertCenter(appScope, alertNotifier)
