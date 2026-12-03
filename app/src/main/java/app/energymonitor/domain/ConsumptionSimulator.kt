@@ -18,6 +18,9 @@ object ConsumptionSimulator {
         1.00, 0.95, 0.88, 0.72, 0.55, 0.38
     )
 
+    /** Типовий коефіцієнт навантаження (0..1) для години доби. */
+    fun shapeAt(hour: Int): Double = DAILY_SHAPE[hour.mod(DAILY_SHAPE.size)]
+
     /**
      * Генерує добовий профіль споживання з невеликим випадковим розкидом.
      *

@@ -31,6 +31,9 @@ object Routes {
     // Сповіщення про порушення порогів
     const val ALERTS = "alerts"
 
+    // Графіки споживання за період і структура за точками обліку
+    const val CHARTS = "charts"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 
