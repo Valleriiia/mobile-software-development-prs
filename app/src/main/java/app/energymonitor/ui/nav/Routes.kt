@@ -43,6 +43,9 @@ object Routes {
     // Журнал показників у файлі CSV/JSON
     const val JOURNAL = "journal"
 
+    // Фото та документи енергетичних об'єктів
+    const val ATTACHMENTS = "attachments"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 

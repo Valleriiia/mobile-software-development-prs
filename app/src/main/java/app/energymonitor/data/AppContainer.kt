@@ -12,6 +12,8 @@ import app.energymonitor.data.auth.AuthRepository
 import app.energymonitor.data.auth.SessionManager
 import app.energymonitor.data.auth.SharedPreferencesTokenStorage
 import app.energymonitor.data.error.CompositeErrorLogger
+import app.energymonitor.data.files.AttachmentStore
+import app.energymonitor.data.files.FileAttachmentStore
 import app.energymonitor.data.files.FileJournalStore
 import app.energymonitor.data.files.JournalStore
 import app.energymonitor.data.error.ErrorLogger
@@ -19,6 +21,7 @@ import app.energymonitor.data.error.FileErrorLogger
 import app.energymonitor.data.live.SimulatedMeterSensors
 import app.energymonitor.data.location.FusedLocationProvider
 import app.energymonitor.data.location.LocationTracker
+import app.energymonitor.data.media.ThumbnailLoader
 import app.energymonitor.data.error.LogcatErrorLogger
 import app.energymonitor.data.network.AndroidNetworkMonitor
 import app.energymonitor.data.network.ApiExecutor
@@ -64,6 +67,10 @@ class AppContainer private constructor(context: Context) {
 
     // Файловий журнал показників (CSV/JSON) у внутрішній пам'яті застосунку.
     val journalStore: JournalStore = FileJournalStore(File(context.filesDir, "journal"))
+
+    // Фото й документи енергетичних об'єктів; кеш мініатюр спільний для всіх екранів.
+    val attachmentStore: AttachmentStore = FileAttachmentStore(File(context.filesDir, "attachments"))
+    val thumbnails = ThumbnailLoader()
 
     val backend = MockBackend()
     val mockAuth = MockAuth()

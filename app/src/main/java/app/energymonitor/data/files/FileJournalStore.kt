@@ -22,7 +22,8 @@ import java.io.IOException
  * Усі операції виконуються на [dispatcher] під одним м'ютексом: читання не
  * побачить наполовину записаний файл, а два швидкі додавання запишуть обидва
  * записи, а не затруть один одного. Запис іде через тимчасовий файл і
- * перейменування, тому збій посеред запису лишає попередню версію цілою.
+ * перейменування (див. writeTextAtomically), тому збій посеред запису лишає
+ * попередню версію цілою.
  */
 class FileJournalStore(
     private val directory: File,
@@ -106,22 +107,10 @@ class FileJournalStore(
     }
 
     private fun write(format: FileFormat, entries: List<JournalEntry>) {
-        if (!directory.exists() && !directory.mkdirs()) throw IOException("не вдалося створити каталог ${directory.name}")
         val text = when (format) {
             FileFormat.CSV -> JournalCsv.encode(entries)
             FileFormat.JSON -> JournalJson.encode(entries)
         }
-        val target = fileFor(format)
-        val temp = File(directory, target.name + ".tmp")
-        temp.writeText(text, Charsets.UTF_8)
-        // renameTo не перезаписує існуючий файл на частині файлових систем, тому
-        // за невдачі видаляємо старий і пробуємо ще раз.
-        if (!temp.renameTo(target)) {
-            target.delete()
-            if (!temp.renameTo(target)) {
-                temp.delete()
-                throw IOException("не вдалося замінити ${target.name}")
-            }
-        }
+        fileFor(format).writeTextAtomically(text)
     }
 }

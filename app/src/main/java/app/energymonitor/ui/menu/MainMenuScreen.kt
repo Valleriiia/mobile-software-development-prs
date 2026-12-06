@@ -74,6 +74,7 @@ fun MainMenuScreen(
                 MenuButton("Рух і вібрація", onClick = { onNavigate(Routes.MOTION) })
                 MenuButton("Анімований дашборд", onClick = { onNavigate(Routes.ANIMATED) })
                 MenuButton("Журнал у файлі", onClick = { onNavigate(Routes.JOURNAL) })
+                MenuButton("Фото та документи", onClick = { onNavigate(Routes.ATTACHMENTS) })
                 if (canAddReadings) {
                     MenuButton("Додати показник", onClick = { onNavigate(Routes.ADD_READING) })
                 }

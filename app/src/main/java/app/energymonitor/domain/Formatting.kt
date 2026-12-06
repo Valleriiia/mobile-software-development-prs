@@ -28,3 +28,6 @@ fun Long.asByteSize(): String = when {
     this < 1024L * 1024 * 1024 -> "${(this / (1024.0 * 1024)).fmt(1)} МБ"
     else -> "${(this / (1024.0 * 1024 * 1024)).fmt(1)} ГБ"
 }
+
+/** Форматер створюється щоразу, бо SimpleDateFormat не потокобезпечний. */
+fun Long.asFullDateTimeLabel(): String = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date(this))
