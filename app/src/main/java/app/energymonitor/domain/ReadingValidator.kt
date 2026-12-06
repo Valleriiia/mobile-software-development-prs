@@ -4,9 +4,9 @@ package app.energymonitor.domain
  *  орієнтовний діапазон побутової/промислової мережі, а не жорсткий стандарт. */
 object ReadingValidator {
 
-    private const val MIN_VOLTAGE = 100.0
-    private const val MAX_VOLTAGE = 400.0
-    private const val MAX_CURRENT = 200.0
+    const val MIN_VOLTAGE = 100.0
+    const val MAX_VOLTAGE = 400.0
+    const val MAX_CURRENT = 200.0
 
     fun validate(
         label: String,

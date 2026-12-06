@@ -20,3 +20,11 @@ fun Long.asDateTimeLabel(): String = recordDateFormat.format(Date(this))
 private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
 fun Long.asTimeLabel(): String = timeFormat.format(Date(this))
+
+/** Розмір у байтах -> "512 Б", "12.4 КБ", "3.1 МБ". */
+fun Long.asByteSize(): String = when {
+    this < 1024L -> "$this Б"
+    this < 1024L * 1024 -> "${(this / 1024.0).fmt(1)} КБ"
+    this < 1024L * 1024 * 1024 -> "${(this / (1024.0 * 1024)).fmt(1)} МБ"
+    else -> "${(this / (1024.0 * 1024 * 1024)).fmt(1)} ГБ"
+}

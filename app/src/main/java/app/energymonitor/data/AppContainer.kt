@@ -12,6 +12,8 @@ import app.energymonitor.data.auth.AuthRepository
 import app.energymonitor.data.auth.SessionManager
 import app.energymonitor.data.auth.SharedPreferencesTokenStorage
 import app.energymonitor.data.error.CompositeErrorLogger
+import app.energymonitor.data.files.FileJournalStore
+import app.energymonitor.data.files.JournalStore
 import app.energymonitor.data.error.ErrorLogger
 import app.energymonitor.data.error.FileErrorLogger
 import app.energymonitor.data.live.SimulatedMeterSensors
@@ -59,6 +61,9 @@ class AppContainer private constructor(context: Context) {
     )
 
     val messenger = AppMessenger()
+
+    // Файловий журнал показників (CSV/JSON) у внутрішній пам'яті застосунку.
+    val journalStore: JournalStore = FileJournalStore(File(context.filesDir, "journal"))
 
     val backend = MockBackend()
     val mockAuth = MockAuth()

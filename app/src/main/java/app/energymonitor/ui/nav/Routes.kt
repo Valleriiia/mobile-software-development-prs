@@ -40,6 +40,9 @@ object Routes {
     // Анімований дашборд: пов'язані шкали, дуга потужності, тренди
     const val ANIMATED = "animated"
 
+    // Журнал показників у файлі CSV/JSON
+    const val JOURNAL = "journal"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 
