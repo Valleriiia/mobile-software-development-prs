@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,6 +38,7 @@ import app.energymonitor.ui.animated.AnimatedDashboardScreen
 import app.energymonitor.ui.attachments.AttachmentsScreen
 import app.energymonitor.ui.journal.FileJournalScreen
 import app.energymonitor.ui.report.ReportScreen
+import app.energymonitor.ui.resources.ResourceMonitorScreen
 import app.energymonitor.ui.charts.ConsumptionChartScreen
 import app.energymonitor.ui.components.MotionSensorsScreen
 import app.energymonitor.ui.live.LiveMonitorScreen
@@ -70,6 +72,8 @@ import app.energymonitor.viewmodel.FileJournalViewModel
 import app.energymonitor.viewmodel.FileJournalViewModelFactory
 import app.energymonitor.viewmodel.ReportViewModel
 import app.energymonitor.viewmodel.ReportViewModelFactory
+import app.energymonitor.viewmodel.ResourceMonitorViewModel
+import app.energymonitor.viewmodel.ResourceMonitorViewModelFactory
 import app.energymonitor.viewmodel.SensorPanelViewModel
 import app.energymonitor.viewmodel.SensorPanelViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModelFactory
@@ -84,7 +88,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         publishRequestedRoute(intent)
         setContent {
-            EnergyMonitorTheme {
+            val themeMode by AppContainer.get(this).themeSettings.mode.collectAsState()
+            EnergyMonitorTheme(darkTheme = themeMode.isDark(isSystemInDarkTheme())) {
                 EnergyMonitorApp()
             }
         }
@@ -245,6 +250,12 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
                 factory = ReportViewModelFactory(container.readingsRepository, container.reportWriter, container.reportStore)
             )
             ReportScreen(viewModel = reportViewModel, onBack = { navController.popBackStack() })
+        }
+        composable(Routes.RESOURCES) {
+            val resourceViewModel: ResourceMonitorViewModel = viewModel(
+                factory = ResourceMonitorViewModelFactory(container.resourceMonitor, container.themeSettings, container.loadGenerator)
+            )
+            ResourceMonitorScreen(viewModel = resourceViewModel, onBack = { navController.popBackStack() })
         }
         composable(Routes.CHARTS) {
             val chartViewModel: ConsumptionChartViewModel = viewModel(

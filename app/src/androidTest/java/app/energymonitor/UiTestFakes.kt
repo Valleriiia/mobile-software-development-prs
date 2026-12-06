@@ -6,6 +6,9 @@ import app.energymonitor.data.files.JournalStore
 import app.energymonitor.data.pdf.ReportFile
 import app.energymonitor.data.pdf.ReportStore
 import app.energymonitor.data.pdf.ReportWriter
+import app.energymonitor.data.resources.LoadGenerator
+import app.energymonitor.data.resources.ResourceProbe
+import app.energymonitor.data.settings.ThemePreferences
 import app.energymonitor.data.source.ReadingsLocalSource
 import app.energymonitor.data.source.ReadingsRemoteSource
 import app.energymonitor.domain.FileFormat
@@ -13,6 +16,8 @@ import app.energymonitor.domain.JournalEntry
 import app.energymonitor.domain.ParseResult
 import app.energymonitor.domain.ReadingRecord
 import app.energymonitor.domain.ReportDocument
+import app.energymonitor.domain.ResourceSnapshot
+import app.energymonitor.domain.ThemeMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,3 +93,31 @@ private class OfflineRemote : ReadingsRemoteSource {
 }
 
 fun repositoryOf(vararg records: ReadingRecord) = ReadingsRepository(MemoryReadingsLocal(records.toList()), OfflineRemote())
+
+/** Незмінні виміри пристрою: екран перевіряється на передбачуваних числах, а не на справжньому телефоні. */
+class ConstantResourceProbe : ResourceProbe {
+    override suspend fun sample() = ResourceSnapshot(
+        timestampMillis = System.currentTimeMillis(),
+        cpuPercent = 35.0,
+        memoryUsedBytes = 2_000L * 1024 * 1024,
+        memoryTotalBytes = 4_000L * 1024 * 1024,
+        appHeapBytes = 64L * 1024 * 1024,
+        batteryPercent = 80,
+        charging = false,
+        networkDownBytesPerSec = 2_048.0,
+        networkUpBytesPerSec = 1_024.0,
+        storageUsedBytes = 30_000L * 1024 * 1024,
+        storageTotalBytes = 100_000L * 1024 * 1024
+    )
+}
+
+class IdleLoadGenerator : LoadGenerator {
+    override suspend fun run(workers: Int, durationMillis: Long) = delay(durationMillis)
+}
+
+class MemoryThemePreferences(var stored: ThemeMode = ThemeMode.SYSTEM) : ThemePreferences {
+    override fun load() = stored
+    override fun save(mode: ThemeMode) {
+        stored = mode
+    }
+}

@@ -9,6 +9,9 @@ import app.energymonitor.data.files.JournalStore
 import app.energymonitor.data.files.RenameResult
 import app.energymonitor.data.live.MeterSensors
 import app.energymonitor.data.pdf.ReportFile
+import app.energymonitor.data.resources.LoadGenerator
+import app.energymonitor.data.resources.ResourceProbe
+import app.energymonitor.data.settings.ThemePreferences
 import app.energymonitor.data.pdf.ReportStore
 import app.energymonitor.data.pdf.ReportWriter
 import app.energymonitor.data.source.ReadingsLocalSource
@@ -22,6 +25,8 @@ import app.energymonitor.domain.ParseIssue
 import app.energymonitor.domain.ParseResult
 import app.energymonitor.domain.ReadingRecord
 import app.energymonitor.domain.ReportDocument
+import app.energymonitor.domain.ResourceSnapshot
+import app.energymonitor.domain.ThemeMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -187,3 +192,56 @@ class OfflineRemote : ReadingsRemoteSource {
 
 fun readingsRepositoryOf(vararg records: ReadingRecord) =
     ReadingsRepository(InMemoryReadingsLocal(records.toList()), OfflineRemote())
+
+/** Вимірювач із лічильником викликів: за ним видно, коли моніторинг справді працює. */
+class FakeResourceProbe : ResourceProbe {
+    var calls = 0
+    var failure: Throwable? = null
+
+    override suspend fun sample(): ResourceSnapshot {
+        calls++
+        failure?.let { throw it }
+        return resourceSnapshot(at = calls * 1_000L, cpu = calls * 10.0)
+    }
+}
+
+fun resourceSnapshot(at: Long = 1_000L, cpu: Double? = 20.0) = ResourceSnapshot(
+    timestampMillis = at,
+    cpuPercent = cpu,
+    memoryUsedBytes = 2_000L * 1024 * 1024,
+    memoryTotalBytes = 4_000L * 1024 * 1024,
+    appHeapBytes = 64L * 1024 * 1024,
+    batteryPercent = 80,
+    charging = false,
+    networkDownBytesPerSec = 2_048.0,
+    networkUpBytesPerSec = 1_024.0,
+    storageUsedBytes = 30_000L * 1024 * 1024,
+    storageTotalBytes = 100_000L * 1024 * 1024
+)
+
+/** Генератор навантаження, що просто "працює" вказаний час у віртуальному часі тесту. */
+class FakeLoadGenerator : LoadGenerator {
+    var starts = 0
+    var lastWorkers = 0
+    var cancelled = false
+
+    override suspend fun run(workers: Int, durationMillis: Long) {
+        starts++
+        lastWorkers = workers
+        try {
+            kotlinx.coroutines.delay(durationMillis)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            cancelled = true
+            throw e
+        }
+    }
+}
+
+class InMemoryThemePreferences(var stored: ThemeMode = ThemeMode.SYSTEM) : ThemePreferences {
+    var saves = 0
+    override fun load() = stored
+    override fun save(mode: ThemeMode) {
+        saves++
+        stored = mode
+    }
+}

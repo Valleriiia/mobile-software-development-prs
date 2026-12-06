@@ -41,7 +41,13 @@ import app.energymonitor.data.sensors.PhoneVectorSource
 import app.energymonitor.data.sensors.SimulatedVectorSource
 import app.energymonitor.data.sensors.PhoneSensorSource
 import app.energymonitor.data.sensors.SensorMonitor
+import app.energymonitor.data.resources.AndroidResourceProbe
+import app.energymonitor.data.resources.CpuLoadGenerator
+import app.energymonitor.data.resources.LoadGenerator
+import app.energymonitor.data.resources.ResourceMonitor
 import app.energymonitor.data.sensors.SharedPreferencesSensorPreferences
+import app.energymonitor.data.settings.SharedPreferencesThemePreferences
+import app.energymonitor.data.settings.ThemeSettings
 import app.energymonitor.data.source.RetrofitReadingsRemoteSource
 import app.energymonitor.data.source.RoomReadingsLocalSource
 import app.energymonitor.viewmodel.AppMessenger
@@ -75,6 +81,13 @@ class AppContainer private constructor(context: Context) {
     // Фото й документи енергетичних об'єктів; кеш мініатюр спільний для всіх екранів.
     val attachmentStore: AttachmentStore = FileAttachmentStore(File(context.filesDir, "attachments"))
     val thumbnails = ThumbnailLoader()
+
+    // Режим оформлення зберігається між запусками й спільний для всіх екранів.
+    val themeSettings = ThemeSettings(SharedPreferencesThemePreferences(context))
+
+    // Моніторинг ресурсів пристрою й генератор навантаження для перевірки шкали процесора.
+    val resourceMonitor = ResourceMonitor(AndroidResourceProbe(context))
+    val loadGenerator: LoadGenerator = CpuLoadGenerator()
 
     // PDF-звіти лежать у каталозі reports, відкритому для FileProvider.
     private val reportsDirectory = File(context.filesDir, "reports")

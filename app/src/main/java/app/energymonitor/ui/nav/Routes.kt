@@ -49,6 +49,9 @@ object Routes {
     // PDF-звіти про енергоспоживання
     const val REPORTS = "reports"
 
+    // Ресурси пристрою: процесор, пам'ять, батарея, мережа, сховище; тема
+    const val RESOURCES = "resources"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 

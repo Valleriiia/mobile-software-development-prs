@@ -36,7 +36,8 @@ class MainMenuScreenTest {
             "Анімований дашборд" to Routes.ANIMATED,
             "Журнал у файлі" to Routes.JOURNAL,
             "Фото та документи" to Routes.ATTACHMENTS,
-            "PDF-звіти" to Routes.REPORTS
+            "PDF-звіти" to Routes.REPORTS,
+            "Ресурси пристрою" to Routes.RESOURCES
         )
         expected.forEach { (title, _) ->
             compose.onNodeWithText(title).performScrollTo().performClick()
