@@ -20,14 +20,17 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
 
 private class MemoryPreferences(
     var selected: Set<SensorType>? = null,
@@ -83,14 +86,22 @@ class SensorMonitorTest {
         val monitor = monitor(source, scope)
         monitor.setSelected(setOf(SensorType.LIGHT))
 
-        val collected = async { monitor.updates.take(12).toList() }
-        delay(60)
-        monitor.setSelected(setOf(SensorType.ACCELERATION))
-        val types = collected.await().map { (it as SensorUpdate.Value).sample.type }
+        val seen = mutableListOf<SensorType>()
+        withTimeout(5_000.milliseconds) {
+            monitor.updates
+                .map { (it as SensorUpdate.Value).sample.type }
+                .first { type ->
+                    seen += type
+                    if (type == SensorType.LIGHT) {
+                        monitor.setSelected(setOf(SensorType.ACCELERATION))
+                    }
+                    type == SensorType.ACCELERATION
+                }
+        }
         scope.cancel()
 
-        assertEquals(SensorType.LIGHT, types.first())
-        assertEquals(SensorType.ACCELERATION, types.last())
+        assertEquals(SensorType.LIGHT, seen.first())
+        assertEquals(SensorType.ACCELERATION, seen.last())
     }
 
     @Test

@@ -21,6 +21,7 @@ import app.energymonitor.domain.MeterType
 import app.energymonitor.domain.ParseIssue
 import app.energymonitor.domain.PeriodPreset
 import app.energymonitor.domain.TypeStat
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +79,8 @@ data class FileJournalUiState(
 class FileJournalViewModel(
     private val store: JournalStore,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val zone: TimeZone = TimeZone.getDefault()
+    private val zone: TimeZone = TimeZone.getDefault(),
+    private val computation: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private data class Source(
@@ -135,7 +137,7 @@ class FileJournalViewModel(
             notice = message
         )
     }
-        .flowOn(Dispatchers.Default)
+        .flowOn(computation)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FileJournalUiState())
 
     init {
@@ -210,6 +212,7 @@ class FileJournalViewModel(
         val amperage = JournalValidator.parseNumber(current.current)
         val powerFactor = JournalValidator.parseNumber(current.powerFactor)
         val problem = when {
+            current.label.isBlank() -> "Вкажіть назву станції"
             voltage == null -> "Напруга має бути числом"
             amperage == null -> "Струм має бути числом"
             powerFactor == null -> "cos(fi) має бути числом"

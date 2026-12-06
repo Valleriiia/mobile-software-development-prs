@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import java.util.Properties
 
 plugins {
@@ -32,6 +34,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Збирає дані покриття під час unit- та інструментальних тестів для звітів JaCoCo.
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -44,6 +51,39 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            // android.jar у unit-тестах лише заглушка; значення за замовчуванням замість винятків
+            // дозволяють тестувати код, який побіжно торкається Log чи подібних класів.
+            isReturnDefaultValues = true
+        }
+    }
+    testCoverage {
+        jacocoVersion = "0.8.13"
+    }
+}
+
+// Однаковий вивід тестів локально й на CI: у консолі видно кожен проваленний тест із причиною,
+// а HTML та XML звіти лежать у app/build/reports/tests і app/build/test-results.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events(TestLogEvent.FAILED, TestLogEvent.SKIPPED)
+        exceptionFormat = TestExceptionFormat.FULL
+        showCauses = true
+    }
+    reports {
+        html.required.set(true)
+        junitXml.required.set(true)
+    }
+}
+
+// Єдина команда перевірки якості: unit-тести, звіт покриття й статичний аналіз.
+// Інструментальні UI-тести потребують емулятора чи пристрою, тому запускаються окремо
+// (connectedDebugAndroidTest) і в цей набір не входять.
+tasks.register("verifyAll") {
+    group = "verification"
+    description = "Unit-тести, звіт покриття JaCoCo і lint для debug-збірки"
+    dependsOn("testDebugUnitTest", "createDebugUnitTestCoverageReport", "lintDebug")
 }
 
 dependencies {
@@ -61,10 +101,12 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.room:room-ktx:2.8.5")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")

@@ -17,6 +17,11 @@ data class MetersSnapshot(
     val isStale: Boolean get() = staleReason != null
 }
 
+/** Джерело довідника точок обліку; у тестах ViewModel підставляється проста реалізація замість мережевої. */
+fun interface MeterDirectory {
+    suspend fun load(force: Boolean): Result<MetersSnapshot>
+}
+
 /**
  * Довідкові дані (точки обліку й тарифи) змінюються рідко, тому зберігаються
  * лише в пам'яті з TTL. Якщо після невдалого запиту кеш уже є, користувач
@@ -27,11 +32,11 @@ class MetersRepository(
     private val executor: ApiExecutor,
     private val cacheTtlMillis: Long = 5 * 60 * 1000L,
     private val clock: () -> Long = System::currentTimeMillis
-) {
+) : MeterDirectory {
     private var cache: MetersSnapshot? = null
     private var loadedAt = 0L
 
-    suspend fun load(force: Boolean = false): Result<MetersSnapshot> {
+    override suspend fun load(force: Boolean): Result<MetersSnapshot> {
         val cached = cache
         if (!force && cached != null && clock() - loadedAt < cacheTtlMillis) {
             return Result.success(cached)

@@ -3,7 +3,7 @@ package app.energymonitor.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import app.energymonitor.data.MetersRepository
+import app.energymonitor.data.MeterDirectory
 import app.energymonitor.data.error.ErrorHandler
 import app.energymonitor.data.files.AttachmentStore
 import app.energymonitor.data.files.ImportResult
@@ -49,7 +49,7 @@ data class AttachmentsUiState(
  */
 class AttachmentsViewModel(
     private val store: AttachmentStore,
-    private val meters: MetersRepository
+    private val meters: MeterDirectory
 ) : ViewModel() {
 
     private data class Source(
@@ -188,7 +188,7 @@ class AttachmentsViewModel(
 
 class AttachmentsViewModelFactory(
     private val store: AttachmentStore,
-    private val meters: MetersRepository
+    private val meters: MeterDirectory
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = AttachmentsViewModel(store, meters) as T
