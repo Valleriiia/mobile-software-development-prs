@@ -75,6 +75,7 @@ fun MainMenuScreen(
                 MenuButton("Анімований дашборд", onClick = { onNavigate(Routes.ANIMATED) })
                 MenuButton("Журнал у файлі", onClick = { onNavigate(Routes.JOURNAL) })
                 MenuButton("Фото та документи", onClick = { onNavigate(Routes.ATTACHMENTS) })
+                MenuButton("PDF-звіти", onClick = { onNavigate(Routes.REPORTS) })
                 if (canAddReadings) {
                     MenuButton("Додати показник", onClick = { onNavigate(Routes.ADD_READING) })
                 }

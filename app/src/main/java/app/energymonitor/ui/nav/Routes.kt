@@ -46,6 +46,9 @@ object Routes {
     // Фото та документи енергетичних об'єктів
     const val ATTACHMENTS = "attachments"
 
+    // PDF-звіти про енергоспоживання
+    const val REPORTS = "reports"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 

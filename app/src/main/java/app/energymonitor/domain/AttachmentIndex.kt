@@ -6,7 +6,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
-=
+
 data class IndexResult(val items: List<Attachment>, val skipped: Int, val corrupted: Boolean)
 
 /**

@@ -25,6 +25,10 @@ import app.energymonitor.data.media.ThumbnailLoader
 import app.energymonitor.data.error.LogcatErrorLogger
 import app.energymonitor.data.network.AndroidNetworkMonitor
 import app.energymonitor.data.network.ApiExecutor
+import app.energymonitor.data.pdf.AndroidPdfReportWriter
+import app.energymonitor.data.pdf.FileReportStore
+import app.energymonitor.data.pdf.ReportStore
+import app.energymonitor.data.pdf.ReportWriter
 import app.energymonitor.data.remote.MockAuth
 import app.energymonitor.data.remote.MockBackend
 import app.energymonitor.data.remote.MockServerInterceptor
@@ -71,6 +75,11 @@ class AppContainer private constructor(context: Context) {
     // Фото й документи енергетичних об'єктів; кеш мініатюр спільний для всіх екранів.
     val attachmentStore: AttachmentStore = FileAttachmentStore(File(context.filesDir, "attachments"))
     val thumbnails = ThumbnailLoader()
+
+    // PDF-звіти лежать у каталозі reports, відкритому для FileProvider.
+    private val reportsDirectory = File(context.filesDir, "reports")
+    val reportWriter: ReportWriter = AndroidPdfReportWriter(reportsDirectory)
+    val reportStore: ReportStore = FileReportStore(reportsDirectory)
 
     val backend = MockBackend()
     val mockAuth = MockAuth()

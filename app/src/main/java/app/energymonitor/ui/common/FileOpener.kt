@@ -25,3 +25,17 @@ fun openFile(context: Context, file: File, mimeType: String): Boolean {
         false
     }
 }
+
+fun shareFile(context: Context, file: File, mimeType: String, chooserTitle: String): Boolean {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(mimeType)
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return try {
+        context.startActivity(Intent.createChooser(send, chooserTitle))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    }
+}

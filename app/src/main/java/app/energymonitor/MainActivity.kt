@@ -36,6 +36,7 @@ import app.energymonitor.ui.alerts.AlertsScreen
 import app.energymonitor.ui.animated.AnimatedDashboardScreen
 import app.energymonitor.ui.attachments.AttachmentsScreen
 import app.energymonitor.ui.journal.FileJournalScreen
+import app.energymonitor.ui.report.ReportScreen
 import app.energymonitor.ui.charts.ConsumptionChartScreen
 import app.energymonitor.ui.components.MotionSensorsScreen
 import app.energymonitor.ui.live.LiveMonitorScreen
@@ -67,6 +68,8 @@ import app.energymonitor.viewmodel.AttachmentsViewModel
 import app.energymonitor.viewmodel.AttachmentsViewModelFactory
 import app.energymonitor.viewmodel.FileJournalViewModel
 import app.energymonitor.viewmodel.FileJournalViewModelFactory
+import app.energymonitor.viewmodel.ReportViewModel
+import app.energymonitor.viewmodel.ReportViewModelFactory
 import app.energymonitor.viewmodel.SensorPanelViewModel
 import app.energymonitor.viewmodel.SensorPanelViewModelFactory
 import app.energymonitor.viewmodel.ReadingsViewModelFactory
@@ -236,6 +239,12 @@ private fun EnergyMonitorNavGraph(container: AppContainer, session: Session) {
                 loader = container.thumbnails,
                 onBack = { navController.popBackStack() }
             )
+        }
+        composable(Routes.REPORTS) {
+            val reportViewModel: ReportViewModel = viewModel(
+                factory = ReportViewModelFactory(container.readingsRepository, container.reportWriter, container.reportStore)
+            )
+            ReportScreen(viewModel = reportViewModel, onBack = { navController.popBackStack() })
         }
         composable(Routes.CHARTS) {
             val chartViewModel: ConsumptionChartViewModel = viewModel(
