@@ -72,6 +72,7 @@ fun MainMenuScreen(
                 MenuButton("Сповіщення", onClick = { onNavigate(Routes.ALERTS) })
                 MenuButton("Графіки споживання", onClick = { onNavigate(Routes.CHARTS) })
                 MenuButton("Рух і вібрація", onClick = { onNavigate(Routes.MOTION) })
+                MenuButton("Анімований дашборд", onClick = { onNavigate(Routes.ANIMATED) })
                 if (canAddReadings) {
                     MenuButton("Додати показник", onClick = { onNavigate(Routes.ADD_READING) })
                 }

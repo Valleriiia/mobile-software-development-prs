@@ -37,6 +37,9 @@ object Routes {
     // Індикатори акселерометра й гіроскопа, оцінка вібрації
     const val MOTION = "motion"
 
+    // Анімований дашборд: пов'язані шкали, дуга потужності, тренди
+    const val ANIMATED = "animated"
+
     // Журнал мережевих помилок (лише для адміністратора)
     const val ERROR_LOG = "error_log"
 
