@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Правила R8 для release-збірки. Усе, що не перелічено тут, R8 стискає й перейменовує вільно.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Рядки у стеках аварій лишаються, ім'я файлу ховається; разом із mapping.txt
+# стек відновлюється назад у читабельний вигляд (див. docs/RELEASE.md).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Gson читає й пише поля моделей через рефлексію за іменами з @SerializedName.
+# Якщо R8 перейменує поле чи прибере клас, JSON від сервера перестане розбиратися,
+# і ця помилка проявиться лише в release.
+-keepattributes Signature,*Annotation*
+-keep class * { @com.google.gson.annotations.SerializedName <fields>; }
+-keep class app.energymonitor.data.remote.dto.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# MPAndroidChart звертається до своїх класів за іменами й не постачає власних правил.
+-keep class com.github.mikephil.charting.** { *; }
+-dontwarn com.github.mikephil.charting.**

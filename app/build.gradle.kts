@@ -8,6 +8,16 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Дані підпису release-збірки: файл keystore.properties поза git або змінні середовища (для CI).
+// Без них release збирається без підпису, і Gradle про це попереджає.
+val keystoreProperties: Properties = Properties().also { props ->
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { props.load(it) }
+}
+
+fun signingValue(key: String, environmentVariable: String): String? =
+    keystoreProperties.getProperty(key) ?: System.getenv(environmentVariable)
+
 val mapsApiKey: String = Properties().also { props ->
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { props.load(it) }
@@ -25,12 +35,28 @@ android {
         applicationId = "app.energymonitor"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Версію можна задати з командного рядка (-PappVersionCode=2 -PappVersionName=1.1)
+        // без правки файлу; Google Play не приймає двох збірок із однаковим versionCode.
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (findProperty("appVersionName") as String?) ?: "1.0"
 
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storePath = signingValue("storeFile", "RELEASE_STORE_FILE")
+            if (storePath != null) {
+                storeFile = rootProject.file(storePath)
+                storePassword = signingValue("storePassword", "RELEASE_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
+            } else {
+                logger.warn("keystore.properties не знайдено: release-збірка буде непідписаною (див. docs/RELEASE.md)")
+            }
+        }
     }
 
     buildTypes {
@@ -40,8 +66,11 @@ android {
             enableAndroidTestCoverage = true
         }
         release {
-            isMinifyEnabled = false
+            // Мінімізація коду й ресурсів через R8; правила збереження у proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
     compileOptions {

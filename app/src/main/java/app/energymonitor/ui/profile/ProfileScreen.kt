@@ -14,8 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.energymonitor.data.AppInfoReader
 import app.energymonitor.data.auth.Session
 import app.energymonitor.data.remote.MockAuth
 import app.energymonitor.data.remote.MockBackend
@@ -79,6 +82,10 @@ fun ProfileScreen(
             Text("Сповіщати про перевантаження", style = MaterialTheme.typography.bodyLarge)
             Switch(checked = notifyOnOverload, onCheckedChange = onToggleNotify)
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        val context = LocalContext.current
+        AboutCard(info = remember { AppInfoReader.read(context) })
 
         if (Permissions.canUseDevTools(session?.role)) {
             Spacer(modifier = Modifier.height(24.dp))
